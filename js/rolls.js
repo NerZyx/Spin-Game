@@ -1,5 +1,7 @@
-//this is rolls.js
-import { RARITIES } from "../data/data.js";
+import { RARITIES } from "./storage.js";
+
+
+
 
 // Rarity keys in their defined order (common to supreme).
 export const RARITY_KEYS = Object.keys(RARITIES);
@@ -103,12 +105,14 @@ export function rollCategory(category, rng = Math.random) {
 
   const entry = pickRandom(matches, rng);
 
+  // In rollCategory(), include chance in the returned result:
   return {
     categoryId: category.id,
     label: category.label,
     name: entry.name,
     rarity,
-    cssClass: rarity
+    cssClass: rarity,
+    chance: entry.chance ?? 0
   };
 }
 
@@ -127,7 +131,6 @@ export function rollChance(percent, rng = Math.random) {
   return rng() * 100 < percent;
 }
 
-// Roll a stat category: a base rarity, then a yes/no chance to move up one tier.
 export function rollStat(category, rng = Math.random) {
   const base = rollCategory(category, rng);
 
@@ -135,9 +138,14 @@ export function rollStat(category, rng = Math.random) {
     return base;
   }
 
-  const { evolved, rarity } = rollEvolution(base.rarity, rng);
+  const currentIndex = RARITY_KEYS.indexOf(base.rarity);
+  const canRankUp = currentIndex < RARITY_KEYS.length - 1;
+  const evolved = canRankUp && rollChance(base.chance, rng);
+  const rarity = evolved ? RARITY_KEYS[currentIndex + 1] : base.rarity;
+
+  const { chance, ...result } = base;
   return {
-    ...base,
+    ...result,
     rarity,
     cssClass: rarity,
     evolved

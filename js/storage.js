@@ -1,3 +1,19 @@
+//config.json import
+const response = await fetch("./data/config.json");
+const config = await response.json();
+
+//export config.json data
+export const UNIVERSES = config.UNIVERSES;
+export const UNIVERSE_PATH = "../data/universes/";
+export const RARITIES = config.RARITIES;
+
+
+
+
+
+
+
+
 const TURN_KEY = "turn-state";
 const LAST_RESULTS_KEY = "last-results";
 const PLAYER_KEY = "player-profile";
@@ -51,8 +67,8 @@ export function loadPlayer() {
       typeof saved.playerName === "string" &&
       typeof saved.universeId === "string" &&
       typeof saved.universeLabel === "string" &&
-      typeof saved.clanId === "string" &&
-      typeof saved.clanName === "string"
+      typeof saved.originId === "string" &&
+      typeof saved.originName === "string"
     ) {
       return saved;
     }
@@ -68,8 +84,8 @@ export function savePlayer(player) {
     playerName: String(player.playerName ?? "").trim(),
     universeId: String(player.universeId ?? ""),
     universeLabel: String(player.universeLabel ?? ""),
-    clanId: String(player.clanId ?? ""),
-    clanName: String(player.clanName ?? "")
+    originId: String(player.originId ?? ""),
+    originnName: String(player.originName ?? "")
   };
 
   try {

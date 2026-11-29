@@ -1,6 +1,3 @@
-//this is spin.js
-import { RARITIES } from "../data/data.js";
-
 import {
   pickRandom,
   rollRarity,
@@ -11,12 +8,20 @@ import {
 } from "./rolls.js";
 
 import {
+  RARITIES,
   loadTurnState,
   saveTurnState,
   loadLastResults,
   saveLastResult,
   resultKey
 } from "./storage.js";
+
+
+
+
+
+
+
 
 const UNRANKED_TEXT = "Unranked";
 
@@ -281,7 +286,6 @@ function buildReelCard(category, savedResults) {
   infoButton.type = "button";
   infoButton.className = "info-button";
   infoButton.textContent = "i";
-  infoButton.setAttribute("aria-label", `Show possible ${category.label} results`);
   infoButton.addEventListener("click", () => populateInfoDialog(category));
 
   header.append(title, infoButton);
@@ -302,7 +306,6 @@ function buildReelCard(category, savedResults) {
   button.type = "button";
   button.className = "spin-button";
   button.textContent = "SPIN";
-  button.setAttribute("aria-label", `Spin ${category.label}`);
 
   const hintEl = document.createElement("div");
   hintEl.className = "next-rank-hint";
@@ -385,8 +388,6 @@ function updateStatHint(reel) {
 function buildTabs(reelList) {
   const kinds = [...new Set(reelList.map(reel => kindForCategory(reel.category)))];
 
-  categoryTabs.setAttribute("role", "tablist");
-  categoryTabs.setAttribute("aria-label", "Category kinds");
   categoryTabs.replaceChildren();
 
   function selectKind(selectedKind) {
@@ -397,7 +398,6 @@ function buildTabs(reelList) {
 
     for (const tab of categoryTabs.children) {
       const selected = tab.dataset.kind === selectedKind;
-      tab.setAttribute("aria-selected", String(selected));
       tab.tabIndex = selected ? 0 : -1;
     }
   }
@@ -407,7 +407,6 @@ function buildTabs(reelList) {
     tab.type = "button";
     tab.textContent = kind.charAt(0).toUpperCase() + kind.slice(1);
     tab.dataset.kind = kind;
-    tab.setAttribute("role", "tab");
     tab.addEventListener("click", () => selectKind(kind));
     categoryTabs.append(tab);
   }
@@ -503,12 +502,12 @@ currentUniverseId = gameStart.universeId;
 const playerInfo = document.getElementById("player-info");
 if (playerInfo) {
   playerInfo.textContent =
-    `${gameStart.playerName} — ${gameStart.clanName} (${gameStart.universeLabel})`;
+    `${gameStart.playerName} ${gameStart.originName}`;
 }
 
-// Clan is chosen in the menu, so it isn't shown as a spin reel.
+// origin is chosen in the menu, so it isn't shown as a spin reel.
 const spinCategories = gameStart.universeData.GAME_DATA.filter(
-  category => category.id !== "clan" && category.kind !== "clan"
+  category => category.id !== "origin" && category.kind !== "origin"
 );
 
 buildReels(spinCategories);

@@ -1,0 +1,12 @@
+{
+  "id": "bleach",
+  "label": "Bleach",
+
+  
+  "GAME_DATA": [
+    { "id": "reiatsu",    "label": "Reiatsu",    "entries": [] },
+    { "id": "speed",      "label": "Speed",      "entries": [] },
+    { "id": "durability", "label": "Durability", "entries": [] },
+    { "id": "kido",       "label": "Kido",       "entries": [] }
+  ]
+}

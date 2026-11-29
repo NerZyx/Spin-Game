@@ -1,0 +1,171 @@
+{
+  "id": "naruto",
+  "label": "Naruto",
+
+
+  "GAME_DATA": [
+    {
+      "id": "origin",
+      "label": "Origin",
+      "kind": "origin",
+      "entries": [
+        { "id": "uchiha",      "name": "Uchiha", "description": "sharingan user"},
+        { "id": "senju",       "name": "Senju"},
+        { "id": "uzumaki",     "name": "Uzumaki"},
+        { "id": "kazekage",    "name": "Kazekage"},
+        { "id": "no_name",    "name": "No name", "description": "Play without choosing a clan."}
+      ]
+    },
+    {
+      "id": "strength",
+      "label": "Strength",
+      "kind": "stat",
+      "entries": [
+        { "id": "academy",       "name": "Academy",       "rarity": "common",       "chance": 16 },
+        { "id": "genin",         "name": "Genin",         "rarity": "uncommon",     "chance": 16 },
+        { "id": "chunin",        "name": "Chunin",        "rarity": "rare",         "chance": 33 },
+        { "id": "low_jonin",     "name": "Low Jonin",     "rarity": "epic",         "chance": 33 },
+        { "id": "jonin",         "name": "Jonin",         "rarity": "epic",         "chance": 25 },
+        { "id": "high_jonin",    "name": "High Jonin",    "rarity": "epic",         "chance": 16 },
+        { "id": "low_kage",      "name": "Low Kage",      "rarity": "legendary",    "chance": 25 },
+        { "id": "mid_kage",      "name": "Mid Kage",      "rarity": "legendary",    "chance": 12.5 },
+        { "id": "high_kage",     "name": "High Kage",     "rarity": "mythic",       "chance": 10 },
+        { "id": "legend",        "name": "Legend",        "rarity": "divine",       "chance": 10 },
+        { "id": "low_otsutsuki", "name": "Low Ōtsutsuki", "rarity": "celestial",    "chance": 5 },
+        { "id": "otsutsuki",     "name": "Ōtsutsuki",     "rarity": "transcendent", "chance": 2 },
+        { "id": "high_otsutsuki","name": "High Ōtsutsuki","rarity": "supreme",      "chance": 1 }
+      ]
+    },
+    {
+      "id": "durability",
+      "label": "Durability",
+      "kind": "stat",
+      "entries": [
+        { "id": "academy",       "name": "Academy",       "rarity": "common",       "chance": 16 },
+        { "id": "genin",         "name": "Genin",         "rarity": "uncommon",     "chance": 16 },
+        { "id": "chunin",        "name": "Chunin",        "rarity": "rare",         "chance": 33 },
+        { "id": "low_jonin",     "name": "Low Jonin",     "rarity": "epic",         "chance": 33 },
+        { "id": "jonin",         "name": "Jonin",         "rarity": "epic",         "chance": 25 },
+        { "id": "high_jonin",    "name": "High Jonin",    "rarity": "epic",         "chance": 16 },
+        { "id": "low_kage",      "name": "Low Kage",      "rarity": "legendary",    "chance": 25 },
+        { "id": "mid_kage",      "name": "Mid Kage",      "rarity": "legendary",    "chance": 12.5 },
+        { "id": "high_kage",     "name": "High Kage",     "rarity": "mythic",       "chance": 10 },
+        { "id": "legend",        "name": "Legend",        "rarity": "divine",       "chance": 10 },
+        { "id": "low_otsutsuki", "name": "Low Ōtsutsuki", "rarity": "celestial",    "chance": 5 },
+        { "id": "otsutsuki",     "name": "Ōtsutsuki",     "rarity": "transcendent", "chance": 2 },
+        { "id": "high_otsutsuki","name": "High Ōtsutsuki","rarity": "supreme",      "chance": 1 }
+      ]
+    },
+    {
+      "id": "chakra_amount",
+      "label": "Chakra amount",
+      "kind": "stat",
+      "entries": [
+        { "id": "academy",       "name": "Academy",       "rarity": "common",       "chance": 16 },
+        { "id": "genin",         "name": "Genin",         "rarity": "uncommon",     "chance": 16 },
+        { "id": "chunin",        "name": "Chunin",        "rarity": "rare",         "chance": 33 },
+        { "id": "low_jonin",     "name": "Low Jonin",     "rarity": "epic",         "chance": 33 },
+        { "id": "jonin",         "name": "Jonin",         "rarity": "epic",         "chance": 25 },
+        { "id": "high_jonin",    "name": "High Jonin",    "rarity": "epic",         "chance": 16 },
+        { "id": "low_kage",      "name": "Low Kage",      "rarity": "legendary",    "chance": 25 },
+        { "id": "mid_kage",      "name": "Mid Kage",      "rarity": "legendary",    "chance": 12.5 },
+        { "id": "high_kage",     "name": "High Kage",     "rarity": "mythic",       "chance": 10 },
+        { "id": "legend",        "name": "Legend",        "rarity": "divine",       "chance": 10 },
+        { "id": "low_otsutsuki", "name": "Low Ōtsutsuki", "rarity": "celestial",    "chance": 5 },
+        { "id": "otsutsuki",     "name": "Ōtsutsuki",     "rarity": "transcendent", "chance": 2 },
+        { "id": "high_otsutsuki","name": "High Ōtsutsuki","rarity": "supreme",      "chance": 1 }
+      ]
+    },
+    {
+      "id": "speed",
+      "label": "Speed",
+      "kind": "stat",
+      "entries": [
+        { "id": "academy",       "name": "Academy",       "rarity": "common",       "chance": 16 },
+        { "id": "genin",         "name": "Genin",         "rarity": "uncommon",     "chance": 16 },
+        { "id": "chunin",        "name": "Chunin",        "rarity": "rare",         "chance": 33 },
+        { "id": "low_jonin",     "name": "Low Jonin",     "rarity": "epic",         "chance": 33 },
+        { "id": "jonin",         "name": "Jonin",         "rarity": "epic",         "chance": 25 },
+        { "id": "high_jonin",    "name": "High Jonin",    "rarity": "epic",         "chance": 16 },
+        { "id": "low_kage",      "name": "Low Kage",      "rarity": "legendary",    "chance": 25 },
+        { "id": "mid_kage",      "name": "Mid Kage",      "rarity": "legendary",    "chance": 12.5 },
+        { "id": "high_kage",     "name": "High Kage",     "rarity": "mythic",       "chance": 10 },
+        { "id": "legend",        "name": "Legend",        "rarity": "divine",       "chance": 10 },
+        { "id": "low_otsutsuki", "name": "Low Ōtsutsuki", "rarity": "celestial",    "chance": 5 },
+        { "id": "otsutsuki",     "name": "Ōtsutsuki",     "rarity": "transcendent", "chance": 2 },
+        { "id": "high_otsutsuki","name": "High Ōtsutsuki","rarity": "supreme",      "chance": 1 }
+      ]
+    },
+    {
+      "id": "iq",
+      "label": "IQ",
+      "kind": "stat",
+      "entries": [
+        { "id": "academy",       "name": "Academy",       "rarity": "common",       "chance": 16 },
+        { "id": "genin",         "name": "Genin",         "rarity": "uncommon",     "chance": 16 },
+        { "id": "chunin",        "name": "Chunin",        "rarity": "rare",         "chance": 33 },
+        { "id": "low_jonin",     "name": "Low Jonin",     "rarity": "epic",         "chance": 33 },
+        { "id": "jonin",         "name": "Jonin",         "rarity": "epic",         "chance": 25 },
+        { "id": "high_jonin",    "name": "High Jonin",    "rarity": "epic",         "chance": 16 },
+        { "id": "low_kage",      "name": "Low Kage",      "rarity": "legendary",    "chance": 25 },
+        { "id": "mid_kage",      "name": "Mid Kage",      "rarity": "legendary",    "chance": 12.5 },
+        { "id": "high_kage",     "name": "High Kage",     "rarity": "mythic",       "chance": 10 },
+        { "id": "legend",        "name": "Legend",        "rarity": "divine",       "chance": 10 },
+        { "id": "low_otsutsuki", "name": "Low Ōtsutsuki", "rarity": "celestial",    "chance": 5 },
+        { "id": "otsutsuki",     "name": "Ōtsutsuki",     "rarity": "transcendent", "chance": 2 },
+        { "id": "high_otsutsuki","name": "High Ōtsutsuki","rarity": "supreme",      "chance": 1 }
+      ]
+    },
+    {
+      "id": "test1",
+      "label": "test1",
+      "kind": "weapon",
+      "entries": [
+        { "id": "academy",   "name": "Academy",   "rarity": "common" },
+        { "id": "genin",     "name": "Genin",     "rarity": "uncommon" },
+        { "id": "chunin",    "name": "Chunin",    "rarity": "rare" },
+        { "id": "low-jonin", "name": "Low-Jonin", "rarity": "epic" },
+        { "id": "jonin",     "name": "Jonin",     "rarity": "legendary" },
+        { "id": "low-kage",  "name": "Low-Kage",  "rarity": "mythic" },
+        { "id": "kage",      "name": "Kage",      "rarity": "divine" },
+        { "id": "legend",    "name": "Legend",    "rarity": "celestial" },
+        { "id": "demi-god",  "name": "Demi-God",  "rarity": "transcendent" },
+        { "id": "god",       "name": "God",       "rarity": "supreme" }
+      ]
+    },
+    {
+      "id": "test2",
+      "label": "test2",
+      "kind": "jutsu",
+      "entries": [
+        { "id": "academy",   "name": "Academy",   "rarity": "common" },
+        { "id": "genin",     "name": "Genin",     "rarity": "uncommon" },
+        { "id": "chunin",    "name": "Chunin",    "rarity": "rare" },
+        { "id": "low-jonin", "name": "Low-Jonin", "rarity": "epic" },
+        { "id": "jonin",     "name": "Jonin",     "rarity": "legendary" },
+        { "id": "low-kage",  "name": "Low-Kage",  "rarity": "mythic" },
+        { "id": "kage",      "name": "Kage",      "rarity": "divine" },
+        { "id": "legend",    "name": "Legend",    "rarity": "celestial" },
+        { "id": "demi-god",  "name": "Demi-God",  "rarity": "transcendent" },
+        { "id": "god",       "name": "God",       "rarity": "supreme" }
+      ]
+    },
+    {
+      "id": "test3",
+      "label": "test3",
+      "kind": "transformation",
+      "entries": [
+        { "id": "academy",   "name": "Academy",   "rarity": "common" },
+        { "id": "genin",     "name": "Genin",     "rarity": "uncommon" },
+        { "id": "chunin",    "name": "Chunin",    "rarity": "rare" },
+        { "id": "low-jonin", "name": "Low-Jonin", "rarity": "epic" },
+        { "id": "jonin",     "name": "Jonin",     "rarity": "legendary" },
+        { "id": "low-kage",  "name": "Low-Kage",  "rarity": "mythic" },
+        { "id": "kage",      "name": "Kage",      "rarity": "divine" },
+        { "id": "legend",    "name": "Legend",    "rarity": "celestial" },
+        { "id": "demi-god",  "name": "Demi-God",  "rarity": "transcendent" },
+        { "id": "god",       "name": "God",       "rarity": "supreme" }
+      ]
+    }
+  ]
+}

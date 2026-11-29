@@ -1,20 +1,14 @@
-import { savePlayer, loadPlayer } from "./storage.js";
-import {UNIVERSES} from "../data/data.js";
+import { savePlayer, loadPlayer, UNIVERSE_PATH } from "./storage.js";
+import {UNIVERSES} from "./storage.js";
 
-
+//html elements
 const main = document.querySelector("main");
-
-if (!main) {
-  throw new Error('The game page needs a <main> element.');
-}
-
-main.hidden = true;
 
 const menu = document.createElement("form");
 menu.id = "start-menu";
 menu.noValidate = true;
-menu.innerHTML = `
-  <h1>Start your game</h1>
+menu.innerHTML =`
+  <h1>Character Creation</h1>
 
   <label for="player-name">Name</label>
   <input
@@ -30,49 +24,51 @@ menu.innerHTML = `
   <label for="universe-select">Universe</label>
   <select id="universe-select" name="universe" required></select>
 
-  <span id="clan-label">Choose a clan</span>
-  <div id="clan-options" role="group" aria-labelledby="clan-label"></div>
+  <span id="origin-label">Choose an origin</span>
+  <div id="origin-options"></div>
 
-  <p id="start-error" role="alert" aria-live="polite"></p>
+  <p id="start-error"></p>
   <button id="start-button" type="submit" disabled>Start game</button>
 `;
+document.body.prepend(menu);//add form to html
 
-document.body.prepend(menu);
-
-const form = menu;
+//elements of the form
 const nameInput = menu.querySelector("#player-name");
 const universeSelect = menu.querySelector("#universe-select");
-const clanOptions = menu.querySelector("#clan-options");
-const startButton = menu.querySelector("#start-button");
+const originOptions = menu.querySelector("#origin-options");
 const errorMessage = menu.querySelector("#start-error");
+const startButton = menu.querySelector("#start-button");
 
+//selection and loading request
 let selectedUniverseData = null;
-let selectedClan = null;
-let clanChoiceMade = false;
+let selectedOrigin = null;
 let loadSequence = 0;
 
+//adds universes to the dropdown
 for (const universe of UNIVERSES) {
   universeSelect.add(new Option(universe.label, universe.id));
 }
 
+//Updates which origin button is selected
 function setSelectedButton(selectedButton) {
-  for (const button of clanOptions.querySelectorAll(".clan-choice")) {
+  for (const button of originOptions.querySelectorAll(".origin-choice")) {
     button.setAttribute("aria-pressed", String(button === selectedButton));
   }
 }
 
-function makeClanButton(name, description, onSelect) {
+
+function makeOriginButton(name, description, onSelect) {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "clan-choice";
+  button.className = "origin-choice";
   button.setAttribute("aria-pressed", "false");
 
   const title = document.createElement("span");
-  title.className = "clan-choice-name";
+  title.className = "origin-choice-name";
   title.textContent = name;
 
   const details = document.createElement("span");
-  details.className = "clan-choice-description";
+  details.className = "origin-choice-description";
   details.textContent = description || "No description provided.";
 
   button.append(title, details);
@@ -81,57 +77,36 @@ function makeClanButton(name, description, onSelect) {
   return button;
 }
 
-function renderClanChoices(clans, preferredClanId = null) {
-  clanOptions.replaceChildren();
-  selectedClan = null;
-  clanChoiceMade = false;
+function renderOriginChoices(origins, preferredOriginId = null) {
+  originOptions.replaceChildren();
+  selectedOrigin = null;
 
-  for (const clan of clans) {
-    const button = makeClanButton(clan.name, clan.description, clickedButton => {
-      selectedClan = clan;
-      clanChoiceMade = true;
+  for (const origin of origins) {
+    const button = makeOriginButton(origin.name, origin.description, clickedButton => {
+      selectedOrigin = origin;
       setSelectedButton(clickedButton);
     });
 
-    clanOptions.append(button);
+    originOptions.append(button);
 
-    if (clan.id === preferredClanId) {
-      selectedClan = clan;
-      clanChoiceMade = true;
+    if (origin.id === preferredOriginId) {
+      selectedOrigin = origin;
       setSelectedButton(button);
     }
   }
-
-  const noClanButton = makeClanButton(
-    "No clan",
-    "Play without choosing a clan.",
-    clickedButton => {
-      selectedClan = null;
-      clanChoiceMade = true;
-      setSelectedButton(clickedButton);
-    }
-  );
-
-  clanOptions.append(noClanButton);
-
-  if (preferredClanId === "none") {
-    clanChoiceMade = true;
-    setSelectedButton(noClanButton);
-  }
 }
 
-async function loadUniverse(preferredClanId = null) {
+async function loadUniverse(preferredOriginId = null) {
   const requestId = ++loadSequence;
 
   selectedUniverseData = null;
-  selectedClan = null;
-  clanChoiceMade = false;
+  selectedOrigin = null;
   startButton.disabled = true;
   errorMessage.textContent = "";
 
   const loadingMessage = document.createElement("p");
-  loadingMessage.textContent = "Loading clans…";
-  clanOptions.replaceChildren(loadingMessage);
+  loadingMessage.textContent = "Loading origins…";
+  originOptions.replaceChildren(loadingMessage);
 
   const universe = UNIVERSES.find(
     item => item.id === universeSelect.value
@@ -143,35 +118,38 @@ async function loadUniverse(preferredClanId = null) {
   }
 
   try {
-    const module = await import(universe.path);
+    //Universe loading
+    const response = await fetch(`${UNIVERSE_PATH}${universe.id}.json`);
+    if (!response.ok) {
+      throw new Error(`Could not load ${`${UNIVERSE_PATH}${universe.id}.json`}: HTTP ${response.status}`);
+    }
+    const universeData = await response.json();
+    if (requestId !== loadSequence) return;// A newer universe selection was made while this one was loading.
 
-    // A newer universe selection was made while this one was loading.
-    if (requestId !== loadSequence) return;
-
-    const universeData = module.default;
 
     if (!Array.isArray(universeData?.GAME_DATA)) {
       throw new Error("The universe file has no GAME_DATA array.");
     }
+    //
 
     selectedUniverseData = universeData;
 
-    const clanCategory = universeData.GAME_DATA.find(
-      category => category.id === "clan" || category.kind === "clan"
+    const originCategory = universeData.GAME_DATA.find(
+      category => category.id === "origin" || category.kind === "origin"
     );
 
-    const clans = Array.isArray(clanCategory?.entries)
-      ? clanCategory.entries
+    const origins = Array.isArray(originCategory?.entries)
+      ? originCategory.entries
       : [];
 
-    renderClanChoices(clans, preferredClanId);
+    renderOriginChoices(origins, preferredOriginId);
     startButton.disabled = false;
   } catch (error) {
     if (requestId !== loadSequence) return;
 
-    clanOptions.replaceChildren();
+    originOptions.replaceChildren();
     errorMessage.textContent =
-      "Could not load this universe. Check its data-file path and format.";
+      "Could not load this universe.";
     console.error("Universe loading failed:", error);
   }
 }
@@ -183,7 +161,7 @@ async function launchGame(profile, universeData) {
   };
 
   try {
-    await import("./spin.js");
+    await import("./main.js");
     main.hidden = false;
     menu.remove();
     return true;
@@ -209,38 +187,40 @@ async function startFromSavedProfile() {
   );
 
   const playerName = profile?.playerName?.trim();
-  const clanId = profile?.clanId;
+  const originId = profile?.originId;
 
-  if (playerName && universe && typeof clanId === "string") {
+  if (playerName && universe && typeof originId === "string") {
     try {
-      const module = await import(universe.path);
-      const universeData = module.default;
+      //Universe loading
+      const response = await fetch(`${UNIVERSE_PATH}${universe.id}.json`);
+      if (!response.ok) {
+        throw new Error(`Could not load ${`${UNIVERSE_PATH}${universe.id}.json`}: HTTP ${response.status}`);
+      }
+      const universeData = await response.json();
+      //
 
       if (!Array.isArray(universeData?.GAME_DATA)) {
         throw new Error("The universe file has no GAME_DATA array.");
       }
 
-      const clanCategory = universeData.GAME_DATA.find(
-        category => category.id === "clan" || category.kind === "clan"
+      const originCategory = universeData.GAME_DATA.find(
+        category => category.id === "origin" || category.kind === "origin"
       );
 
-      const clans = Array.isArray(clanCategory?.entries)
-        ? clanCategory.entries
+      const origins = Array.isArray(originCategory?.entries)
+        ? originCategory.entries
         : [];
 
-      const savedClan =
-        clanId === "none"
-          ? null
-          : clans.find(clan => clan.id === clanId);
+      const savedOrigin = origins.find(origin => origin.id === originId);
 
-      // A saved clan must still exist in the selected universe.
-      if (clanId === "none" || savedClan) {
+      // A saved origin must still exist in the selected universe.
+      if (savedOrigin) {
         const savedProfile = {
           playerName,
           universeId: universe.id,
           universeLabel: universe.label,
-          clanId: savedClan?.id ?? "none",
-          clanName: savedClan?.name ?? "No clan"
+          originId: savedOrigin.id,
+          originName: savedOrigin.name
         };
 
         const started = await launchGame(savedProfile, universeData);
@@ -260,12 +240,12 @@ async function startFromSavedProfile() {
     universeSelect.value = universe.id;
   }
 
-  await loadUniverse(profile?.clanId ?? null);
+  await loadUniverse(profile?.originId ?? null);
 }
 
 universeSelect.addEventListener("change", () => loadUniverse());
 
-form.addEventListener("submit", async event => {
+menu.addEventListener("submit", async event => {
   event.preventDefault();
   errorMessage.textContent = "";
 
@@ -274,9 +254,9 @@ form.addEventListener("submit", async event => {
     item => item.id === universeSelect.value
   );
 
-if (!playerName || !universe || !selectedUniverseData || !clanChoiceMade) {
+if (!playerName || !universe || !selectedUniverseData || selectedOrigin === null) {
   errorMessage.textContent =
-    "Enter your name, choose a universe, and choose a clan.";
+    "Enter your name, choose a universe, and choose a origin.";
 
   if (!playerName) nameInput.focus();
   return;
@@ -286,8 +266,8 @@ if (!playerName || !universe || !selectedUniverseData || !clanChoiceMade) {
     playerName,
     universeId: universe.id,
     universeLabel: universe.label,
-    clanId: selectedClan?.id ?? "none",
-    clanName: selectedClan?.name ?? "No clan"
+    originId: selectedOrigin.id,
+    originName: selectedOrigin.name
   };
 
   try {

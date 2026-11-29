@@ -279,7 +279,7 @@ button:focus-visible {
 }
 
 #start-menu label,
-#clan-label {
+#origin-label {
   align-self: end;
   color: var(--muted);
   font-size: 0.85rem;
@@ -348,8 +348,8 @@ button:focus-visible {
   color: var(--on-green);
 }
 
-/* Clan choices: two columns, with scrolling contained in this area */
-#clan-options {
+/* origin choices: two columns, with scrolling contained in this area */
+#origin-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 120px;
@@ -365,7 +365,7 @@ button:focus-visible {
   -webkit-overflow-scrolling: touch;
 }
 
-#clan-options .clan-choice {
+#origin-options .origin-choice {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   align-content: start;
@@ -383,35 +383,35 @@ button:focus-visible {
   letter-spacing: normal;
 }
 
-#clan-options .clan-choice:hover:not(:disabled) {
+#origin-options .origin-choice:hover:not(:disabled) {
   border-color: var(--green);
   background: var(--surface-hover);
 }
 
-#clan-options .clan-choice[aria-pressed="true"] {
+#origin-options .origin-choice[aria-pressed="true"] {
   border: 2px solid var(--green);
   background: rgb(62 166 91 / 12%);
   box-shadow: 0 0 0 2px var(--green-glow);
 }
 
-#clan-options .clan-choice:focus-visible {
+#origin-options .origin-choice:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
-.clan-choice-name,
-.clan-choice-description {
+.origin-choice-name,
+.origin-choice-description {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.clan-choice-name {
+.origin-choice-name {
   color: var(--text);
   font-size: 0.9rem;
   line-height: 1.2;
 }
 
-.clan-choice-description {
+.origin-choice-description {
   color: var(--muted);
   font-size: 0.78rem;
   font-weight: 400;
@@ -662,7 +662,7 @@ button:focus-visible {
     min-height: 38px;
   }
 
-  #clan-options {
+  #origin-options {
     grid-auto-rows: 100px;
   }
 
