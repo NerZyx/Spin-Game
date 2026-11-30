@@ -1,8 +1,5 @@
 import { RARITIES } from "./storage.js";
 
-
-
-
 // Rarity keys in their defined order (common to supreme).
 export const RARITY_KEYS = Object.keys(RARITIES);
 
@@ -48,9 +45,10 @@ export function randInt(min, max, rng = Math.random) {
   return Math.floor(rng() * (max - min + 1)) + min;
 }
 
-// Group a list of entries by rarity.
+// Group a list of entries by rarity. The object has no prototype, so rarity
+// names like "constructor" can't match built-in object properties.
 export function groupByRarity(entries) {
-  const groups = {};
+  const groups = Object.create(null);
   for (const entry of entries) {
     (groups[entry.rarity] ??= []).push(entry);
   }
@@ -87,6 +85,18 @@ export function rollRarity(rng = Math.random) {
   return weightedPick(RARITY_KEYS, key => RARITIES[key].weight, rng);
 }
 
+// Build the result object shared by every roll outcome.
+function createResult(category, name, rarity, chance) {
+  return {
+    categoryId: category.id,
+    label: category.label,
+    name,
+    rarity,
+    cssClass: rarity,
+    chance
+  };
+}
+
 // Roll a rarity and entry for one category.
 // Returns a "Nothing" result when the category has no entry for the rolled rarity.
 export function rollCategory(category, rng = Math.random) {
@@ -94,26 +104,11 @@ export function rollCategory(category, rng = Math.random) {
   const matches = entriesForRarity(category, rarity);
 
   if (matches.length === 0) {
-    return {
-      categoryId: category.id,
-      label: category.label,
-      name: "Nothing",
-      rarity: null,
-      cssClass: null
-    };
+    return createResult(category, "Nothing", null, 0);
   }
 
   const entry = pickRandom(matches, rng);
-
-  // In rollCategory(), include chance in the returned result:
-  return {
-    categoryId: category.id,
-    label: category.label,
-    name: entry.name,
-    rarity,
-    cssClass: rarity,
-    chance: entry.chance ?? 0
-  };
+  return createResult(category, entry.name, rarity, entry.chance ?? 0);
 }
 
 // Roll each category in the given list and return the results keyed by category ID.
@@ -129,25 +124,4 @@ export function rollChance(percent, rng = Math.random) {
     throw new Error(`Chance must be between 0 and 100, got ${percent}.`);
   }
   return rng() * 100 < percent;
-}
-
-export function rollStat(category, rng = Math.random) {
-  const base = rollCategory(category, rng);
-
-  if (base.name === "Nothing") {
-    return base;
-  }
-
-  const currentIndex = RARITY_KEYS.indexOf(base.rarity);
-  const canRankUp = currentIndex < RARITY_KEYS.length - 1;
-  const evolved = canRankUp && rollChance(base.chance, rng);
-  const rarity = evolved ? RARITY_KEYS[currentIndex + 1] : base.rarity;
-
-  const { chance, ...result } = base;
-  return {
-    ...result,
-    rarity,
-    cssClass: rarity,
-    evolved
-  };
 }

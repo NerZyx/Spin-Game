@@ -16,13 +16,6 @@ import {
   resultKey
 } from "./storage.js";
 
-
-
-
-
-
-
-
 const UNRANKED_TEXT = "Unranked";
 
 const SPIN_MIN_MS = 2200;
@@ -63,10 +56,12 @@ function jitter(delay, progress) {
   return delay * factor;
 }
 
+// Show a value with a class named after its rarity key, such as "rarity-rare".
 function showEntry(element, text, rarity) {
   element.textContent = text;
-  const details = rarity ? RARITIES[rarity] : undefined;
-  element.className = details ? `value ${details.label}` : "value";
+  element.className = rarity && RARITIES[rarity]
+    ? `value rarity-${rarity}`
+    : "value";
 }
 
 // Convert a rolled result into the shape saved in storage.
@@ -109,7 +104,6 @@ function randomFlash(reel, teaseEntries, progress, fromIndex) {
   return { text: entry.name, rarity: entry.rarity };
 }
 
-
 // Show the final result for a reel. The result was already saved when the spin started.
 function revealResult(reel, saved) {
   showEntry(reel.valueEl, saved.name, saved.rarity);
@@ -121,15 +115,24 @@ function revealResult(reel, saved) {
 
 // Spin one reel and reveal its preselected result when the animation ends.
 function spinReel(reel) {
-  // Only one spin per category per turn, and none once the top rank is reached.
-  if (hasSpun(reel) || isMaxedStat(reel)) return;
+  const savedResults = loadLastResults();
 
-  const fromIndex = isStatReel(reel) ? currentStatIndex(reel) : -1;
+  // Only one spin per category per turn, and none once the top rank is reached.
+  if (!canSpin(reel, savedResults)) return;
+
+  const statReel = isStatReel(reel);
+  const fromIndex = statReel ? currentStatIndex(reel, savedResults) : -1;
+
   // Select the outcome before anything visible happens, then commit it immediately.
-  const saved = isStatReel(reel)
-    ? rollStatResult(reel)
+  const saved = statReel
+    ? rollStatResult(reel, savedResults)
     : toSavedResult(rollCategory(reel.category));
-  saveLastResult(resultKey(reel.universeId, reel.category.id), saved);
+
+  if (!saveLastResult(resultKey(reel.universeId, reel.category.id), saved)) {
+    window.alert("The spin could not be saved, so it was not started.");
+    return;
+  }
+
   markSpun(reel);
 
   reel.button.disabled = true;
@@ -138,7 +141,7 @@ function spinReel(reel) {
   renderTurn();
 
   const duration = lerp(SPIN_MIN_MS, SPIN_MAX_MS, Math.random());
-  const teaseEntries = isStatReel(reel)
+  const teaseEntries = statReel
     ? []
     : entriesAtOrAbove(reel.category, TEASE_MIN_RARITY);
   const start = performance.now();
@@ -173,10 +176,10 @@ function spinReel(reel) {
   tick();
 }
 
-
 // Find the page elements.
 const reelsContainer = document.getElementById("reels");
 const categoryTabs = document.getElementById("category-tabs");
+categoryTabs.setAttribute("role", "tablist");
 
 // Create one reusable dialog for showing a category's possible results.
 const infoDialog = document.createElement("dialog");
@@ -190,6 +193,7 @@ dialogContent.className = "info-dialog-content";
 
 const dialogTitle = document.createElement("h2");
 dialogTitle.tabIndex = -1;
+
 const resultsList = document.createElement("ul");
 resultsList.className = "possible-results";
 
@@ -215,7 +219,9 @@ function populateInfoDialog(category) {
       item.className = "possible-result";
 
       const heading = document.createElement("strong");
-      heading.className = RARITIES[entry.rarity]?.label ?? "";
+      heading.className = entry.rarity && RARITIES[entry.rarity]
+        ? `rarity-${entry.rarity}`
+        : "";
       heading.textContent = `${entry.name} - ${entry.chance}%`;
 
       item.append(heading);
@@ -243,7 +249,7 @@ function populateInfoDialog(category) {
       item.className = "possible-result";
 
       const heading = document.createElement("strong");
-      heading.className = rarity.label;
+      heading.className = `rarity-${rarityKey}`;
       heading.textContent = `${rarity.label} - ${rarity.weight}%`;
 
       const names = document.createElement("div");
@@ -328,16 +334,16 @@ function isStatReel(reel) {
 }
 
 // Index of the reel's current rank in its ladder. -1 means no rank yet.
-function currentStatIndex(reel) {
-  const saved = loadLastResults()[resultKey(reel.universeId, reel.category.id)];
+function currentStatIndex(reel, savedResults = loadLastResults()) {
+  const saved = savedResults[resultKey(reel.universeId, reel.category.id)];
   if (!saved?.entryId) return -1;
   return reel.category.entries.findIndex(entry => entry.id === saved.entryId);
 }
 
 // One roll to reach the next rank. The chance belongs to the rank being reached.
-function rollStatResult(reel) {
+function rollStatResult(reel, savedResults = loadLastResults()) {
   const ladder = reel.category.entries;
-  const index = currentStatIndex(reel);
+  const index = currentStatIndex(reel, savedResults);
   const next = ladder[index + 1];
   const evolved = Boolean(next) && rollChance(next.chance);
   const target = evolved ? next : ladder[index];
@@ -352,9 +358,16 @@ function rollStatResult(reel) {
 }
 
 // True when a stat reel is on the last rank, so no evolution is possible.
-function isMaxedStat(reel) {
+function isMaxedStat(reel, savedResults = loadLastResults()) {
   if (!isStatReel(reel)) return false;
-  return currentStatIndex(reel) >= reel.category.entries.length - 1;
+  return currentStatIndex(reel, savedResults) >= reel.category.entries.length - 1;
+}
+
+// True when a reel can be spun right now.
+function canSpin(reel, savedResults = loadLastResults()) {
+  return !hasSpun(reel)
+    && !isMaxedStat(reel, savedResults)
+    && !reel.card.classList.contains("spinning");
 }
 
 // Flicker between the rank held before the spin and the next rank.
@@ -371,14 +384,14 @@ function statFlash(reel, progress, fromIndex) {
 
 // Show the next rank and its chance under a stat reel's current rank.
 // While spinning, keep the existing text so the saved outcome isn't revealed early.
-function updateStatHint(reel) {
+function updateStatHint(reel, savedResults = loadLastResults()) {
   if (!isStatReel(reel)) {
     reel.hintEl.textContent = "";
     return;
   }
   if (reel.card.classList.contains("spinning")) return;
 
-  const next = reel.category.entries[currentStatIndex(reel) + 1];
+  const next = reel.category.entries[currentStatIndex(reel, savedResults) + 1];
   reel.hintEl.textContent = next
     ? `Next: ${next.name} (${next.chance}%)`
     : "Max rank";
@@ -399,12 +412,14 @@ function buildTabs(reelList) {
     for (const tab of categoryTabs.children) {
       const selected = tab.dataset.kind === selectedKind;
       tab.tabIndex = selected ? 0 : -1;
+      tab.setAttribute("aria-selected", String(selected));
     }
   }
 
   for (const kind of kinds) {
     const tab = document.createElement("button");
     tab.type = "button";
+    tab.role = "tab";
     tab.textContent = kind.charAt(0).toUpperCase() + kind.slice(1);
     tab.dataset.kind = kind;
     tab.addEventListener("click", () => selectKind(kind));
@@ -459,22 +474,25 @@ nextTurnButton.textContent = "Next turn";
 turnBar.append(turnLabel, nextTurnButton);
 
 function renderTurn() {
+  const savedResults = loadLastResults();
+
   turnLabel.textContent = `Turn ${turnState.turn}`;
 
   reels.forEach(reel => {
-    reel.button.disabled =
-      hasSpun(reel) ||
-      reel.card.classList.contains("spinning") ||
-      isMaxedStat(reel);
-    updateStatHint(reel);
+    reel.button.disabled = !canSpin(reel, savedResults);
+    updateStatHint(reel, savedResults);
   });
+
   nextTurnButton.disabled = spinsInProgress > 0;
 }
 
 function nextTurn() {
   if (spinsInProgress > 0) return;
 
-  const remaining = reels.filter(reel => !hasSpun(reel) && !isMaxedStat(reel));
+  const savedResults = loadLastResults();
+  const remaining = reels.filter(
+    reel => !hasSpun(reel) && !isMaxedStat(reel, savedResults)
+  );
 
   if (remaining.length > 0) {
     const names = remaining.map(reel => reel.category.label).join(", ");
@@ -501,13 +519,12 @@ currentUniverseId = gameStart.universeId;
 
 const playerInfo = document.getElementById("player-info");
 if (playerInfo) {
-  playerInfo.textContent =
-    `${gameStart.playerName} ${gameStart.originName}`;
+  playerInfo.textContent = `${gameStart.playerName} ${gameStart.originName}`;
 }
 
 // origin is chosen in the menu, so it isn't shown as a spin reel.
 const spinCategories = gameStart.universeData.GAME_DATA.filter(
-  category => category.id !== "origin" && category.kind !== "origin"
+  category => category.kind !== "origin"
 );
 
 buildReels(spinCategories);

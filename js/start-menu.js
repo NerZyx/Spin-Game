@@ -10,7 +10,7 @@ menu.noValidate = true;
 menu.innerHTML =`
   <h1>Character Creation</h1>
 
-  <label for="player-name">Name</label>
+  <label for="player-name">First name</label>
   <input
     id="player-name"
     name="playerName"
@@ -44,6 +44,29 @@ let selectedUniverseData = null;
 let selectedOrigin = null;
 let loadSequence = 0;
 
+//helpers
+const universesById = new Map(UNIVERSES.map(u => [u.id, u]));
+
+function getOrigins(universeData) {
+  const category = universeData?.GAME_DATA?.find(c => c.kind === "origin");
+  return Array.isArray(category?.entries) ? category.entries : [];
+}
+
+async function fetchUniverse(universeId) {
+  const url = `${UNIVERSE_PATH}${universeId}.json`;
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Could not load ${url}: HTTP ${response.status}`);
+  }
+  const data = await response.json();
+  if (!Array.isArray(data?.GAME_DATA)) {
+    throw new Error(`${url} has no GAME_DATA array.`);
+  }
+  return data;
+}
+//
+
+
 //adds universes to the dropdown
 for (const universe of UNIVERSES) {
   universeSelect.add(new Option(universe.label, universe.id));
@@ -56,7 +79,7 @@ function setSelectedButton(selectedButton) {
   }
 }
 
-
+//create origin button
 function makeOriginButton(name, description, onSelect) {
   const button = document.createElement("button");
   button.type = "button";
@@ -77,85 +100,59 @@ function makeOriginButton(name, description, onSelect) {
   return button;
 }
 
-function renderOriginChoices(origins, preferredOriginId = null) {
+//display the origin buttons
+function renderOriginChoices(origins) {
   originOptions.replaceChildren();
   selectedOrigin = null;
 
   for (const origin of origins) {
-    const button = makeOriginButton(origin.name, origin.description, clickedButton => {
+    const button = makeOriginButton(origin.name, origin.description, 
+    clickedButton => {
       selectedOrigin = origin;
       setSelectedButton(clickedButton);
     });
 
     originOptions.append(button);
-
-    if (origin.id === preferredOriginId) {
-      selectedOrigin = origin;
-      setSelectedButton(button);
-    }
   }
 }
 
-async function loadUniverse(preferredOriginId = null) {
+//Load universe
+async function loadUniverse() {
   const requestId = ++loadSequence;
-
   selectedUniverseData = null;
   selectedOrigin = null;
   startButton.disabled = true;
   errorMessage.textContent = "";
 
-  const loadingMessage = document.createElement("p");
-  loadingMessage.textContent = "Loading origins…";
-  originOptions.replaceChildren(loadingMessage);
-
-  const universe = UNIVERSES.find(
-    item => item.id === universeSelect.value
-  );
-
+  const universe = universesById.get(universeSelect.value);
   if (!universe) {
+    originOptions.replaceChildren();
     errorMessage.textContent = "Choose a universe.";
     return;
   }
 
+  const loadingMessage = document.createElement("p");
+  loadingMessage.textContent = "Loading origins…";
+  originOptions.replaceChildren(loadingMessage);
+
   try {
-    //Universe loading
-    const response = await fetch(`${UNIVERSE_PATH}${universe.id}.json`);
-    if (!response.ok) {
-      throw new Error(`Could not load ${`${UNIVERSE_PATH}${universe.id}.json`}: HTTP ${response.status}`);
-    }
-    const universeData = await response.json();
-    if (requestId !== loadSequence) return;// A newer universe selection was made while this one was loading.
-
-
-    if (!Array.isArray(universeData?.GAME_DATA)) {
-      throw new Error("The universe file has no GAME_DATA array.");
-    }
-    //
+    const universeData = await fetchUniverse(universe.id);
+    if (requestId !== loadSequence) return; // a newer selection superseded this one
 
     selectedUniverseData = universeData;
-
-    const originCategory = universeData.GAME_DATA.find(
-      category => category.id === "origin" || category.kind === "origin"
-    );
-
-    const origins = Array.isArray(originCategory?.entries)
-      ? originCategory.entries
-      : [];
-
-    renderOriginChoices(origins, preferredOriginId);
+    renderOriginChoices(getOrigins(universeData));
     startButton.disabled = false;
   } catch (error) {
     if (requestId !== loadSequence) return;
-
+    console.error("Could not load universe:", error);
     originOptions.replaceChildren();
-    errorMessage.textContent =
-      "Could not load this universe.";
-    console.error("Universe loading failed:", error);
+    errorMessage.textContent = "Could not load this universe.";
   }
 }
 
+//launch the game
 async function launchGame(profile, universeData) {
-  window.GAME_START = {
+  window.GAME_START = {//setup game files
     ...profile,
     universeData
   };
@@ -173,50 +170,22 @@ async function launchGame(profile, universeData) {
   }
 }
 
+//try to start from a saved profile
 async function startFromSavedProfile() {
-  let profile = null;
+  const profile = loadPlayer();
+  const universe = profile ? universesById.get(profile.universeId) : undefined;
 
-  try {
-    profile = loadPlayer();
-  } catch (error) {
-    console.error("Could not read the saved player profile:", error);
-  }
-
-  const universe = UNIVERSES.find(
-    item => item.id === profile?.universeId
-  );
-
-  const playerName = profile?.playerName?.trim();
-  const originId = profile?.originId;
-
-  if (playerName && universe && typeof originId === "string") {
+  if (profile?.playerName && universe) {
     try {
-      //Universe loading
-      const response = await fetch(`${UNIVERSE_PATH}${universe.id}.json`);
-      if (!response.ok) {
-        throw new Error(`Could not load ${`${UNIVERSE_PATH}${universe.id}.json`}: HTTP ${response.status}`);
-      }
-      const universeData = await response.json();
-      //
-
-      if (!Array.isArray(universeData?.GAME_DATA)) {
-        throw new Error("The universe file has no GAME_DATA array.");
-      }
-
-      const originCategory = universeData.GAME_DATA.find(
-        category => category.id === "origin" || category.kind === "origin"
+      const universeData = await fetchUniverse(universe.id);
+      const savedOrigin = getOrigins(universeData).find(
+        origin => origin.id === profile.originId
       );
-
-      const origins = Array.isArray(originCategory?.entries)
-        ? originCategory.entries
-        : [];
-
-      const savedOrigin = origins.find(origin => origin.id === originId);
 
       // A saved origin must still exist in the selected universe.
       if (savedOrigin) {
         const savedProfile = {
-          playerName,
+          playerName: profile.playerName,
           universeId: universe.id,
           universeLabel: universe.label,
           originId: savedOrigin.id,
@@ -232,19 +201,21 @@ async function startFromSavedProfile() {
   }
 
   // If auto-start isn't possible, use saved details to prefill the menu.
-  if (playerName) {
-    nameInput.value = playerName;
+  if (profile?.playerName) {
+    nameInput.value = profile.playerName;
   }
 
   if (universe) {
     universeSelect.value = universe.id;
   }
 
-  await loadUniverse(profile?.originId ?? null);
+  await loadUniverse();
 }
 
+//reload origins when the selected universe changes
 universeSelect.addEventListener("change", () => loadUniverse());
 
+//start the game when the form is submitted
 menu.addEventListener("submit", async event => {
   event.preventDefault();
   errorMessage.textContent = "";
@@ -254,13 +225,12 @@ menu.addEventListener("submit", async event => {
     item => item.id === universeSelect.value
   );
 
-if (!playerName || !universe || !selectedUniverseData || selectedOrigin === null) {
-  errorMessage.textContent =
-    "Enter your name, choose a universe, and choose a origin.";
+  if (!playerName || !universe || !selectedUniverseData || selectedOrigin === null) {
+    errorMessage.textContent =
+      "Enter your name, choose a universe, and choose an origin.";
 
-  if (!playerName) nameInput.focus();
-  return;
-}
+    return;
+  }
 
   const profile = {
     playerName,

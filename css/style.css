@@ -29,34 +29,34 @@
 /* ==========================================================
    Rarity colors and effects
    ========================================================== */
-.Common       { --rarity-color: #9ca3af; }
-.Uncommon     { --rarity-color: #45d483; }
-.Rare         { --rarity-color: #42a5f5; }
-.Epic         { --rarity-color: #a875ff; }
-.Legendary    { --rarity-color: #d4af37; }
-.Mythic       { --rarity-color: #f04fa6; }
-.Divine       { --rarity-color: #fff0a0; }
-.Celestial    { --rarity-color: #32d6d9; }
-.Transcendent { --rarity-color: #ff725e; }
-.Supreme      { --rarity-color: #ffa0f5; }
+.rarity-common       { --rarity-color: #9ca3af; }
+.rarity-uncommon     { --rarity-color: #45d483; }
+.rarity-rare         { --rarity-color: #42a5f5; }
+.rarity-epic         { --rarity-color: #a875ff; }
+.rarity-legendary    { --rarity-color: #d4af37; }
+.rarity-mythic       { --rarity-color: #f04fa6; }
+.rarity-divine       { --rarity-color: #fff0a0; }
+.rarity-celestial    { --rarity-color: #32d6d9; }
+.rarity-transcendent { --rarity-color: #ff725e; }
+.rarity-supreme      { --rarity-color: #ffa0f5; }
 
-.Common,
-.Uncommon,
-.Rare,
-.Epic,
-.Legendary,
-.Mythic,
-.Divine,
-.Celestial,
-.Transcendent,
-.Supreme {
+.rarity-common,
+.rarity-uncommon,
+.rarity-rare,
+.rarity-epic,
+.rarity-legendary,
+.rarity-mythic,
+.rarity-divine,
+.rarity-celestial,
+.rarity-transcendent,
+.rarity-supreme {
   color: var(--rarity-color);
 }
 
-.Divine,
-.Celestial,
-.Transcendent,
-.Supreme {
+.rarity-divine,
+.rarity-celestial,
+.rarity-transcendent,
+.rarity-supreme {
   display: inline-block;
   color: transparent;
   -webkit-text-fill-color: transparent;
@@ -68,7 +68,7 @@
     rarity-text-glow var(--rarity-duration) ease-in-out infinite;
 }
 
-.Divine {
+.rarity-divine {
   --rarity-duration: 1.8s;
   background-image: linear-gradient(
     100deg,
@@ -76,7 +76,7 @@
   );
 }
 
-.Celestial {
+.rarity-celestial {
   --rarity-duration: 1.6s;
   background-image: linear-gradient(
     100deg,
@@ -84,7 +84,7 @@
   );
 }
 
-.Transcendent {
+.rarity-transcendent {
   --rarity-duration: 2s;
   background-image: linear-gradient(
     100deg,
@@ -92,7 +92,7 @@
   );
 }
 
-.Supreme {
+.rarity-supreme {
   --rarity-duration: 2.1s;
   background-image: linear-gradient(
     100deg,

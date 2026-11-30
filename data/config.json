@@ -1,7 +1,8 @@
 {
   "UNIVERSES": [
     { "id": "naruto", "label": "Naruto"},
-    { "id": "bleach", "label": "Bleach"}
+    { "id": "bleach", "label": "Bleach"},
+    { "id": "test", "label": "test"}
   ],
   
   "RARITIES": {

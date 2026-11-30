@@ -5,8 +5,6 @@
 
   "GAME_DATA": [
     {
-      "id": "origin",
-      "label": "Origin",
       "kind": "origin",
       "entries": [
         { "id": "uchiha",      "name": "Uchiha", "description": "sharingan user"},
