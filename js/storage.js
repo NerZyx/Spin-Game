@@ -21,7 +21,7 @@ const config = await loadConfig();
 
 //export config.json data
 export const UNIVERSES = config.UNIVERSES;
-export const UNIVERSE_PATH = "../data/universes/";
+export const UNIVERSE_PATH = "./data/universes/";
 export const RARITIES = config.RARITIES;
 
 //localStorage helpers
