@@ -701,3 +701,26 @@ button:focus-visible {
   opacity: 0.7;
   min-height: 1.2em;
 }
+
+
+
+
+
+
+.reel-card.landed .value {
+  animation: land 500ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes land {
+  0%   { transform: scale(0.8); opacity: 0.4; }
+  60%  { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+/* Rarity payoff: the higher the rarity, the stronger the glow */
+.reel-card[data-rarity="rare"].landed {
+  box-shadow: 0 0 20px rgba(80, 160, 255, 0.7);
+}
+.reel-card[data-rarity="legendary"].landed {
+  box-shadow: 0 0 36px rgba(255, 200, 60, 0.9);
+}

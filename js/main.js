@@ -16,47 +16,60 @@ import {
   resultKey
 } from "./storage.js";
 
-const UNRANKED_TEXT = "Unranked";
+const UNRANKED_TEXT = "Unranked";//displayed before 1st stat stage
 
-const SPIN_MIN_MS = 2200;
-const SPIN_MAX_MS = 2800;
+//Timing settings
+const TIMING = {
+  minMs: 2200,
+  maxMs: 2800,
+  landPauseMs: 180,
+  fastDelay: 35,
+  slowDelay: 800,
+  slowdownStart: 0.15,
+  slowCurve: 3.5
+};
 
-const FAST_DELAY = 35;
-const SLOW_DELAY = 800;
-const SLOWDOWN_START = 0.15;
-const SLOW_CURVE = 3.5;
-
-const TEASE_START = 0.6;
-const TEASE_CHANCE = 0.2;
-
-const TEASE_LATE_START = 0.88;
-const TEASE_LATE_CHANCE = 0.5;
+//Tease stages settings, checked from highest to lowest
+const TEASE_STAGES = [
+  { from: 0.88, chance: 0.5 },
+  { from: 0.6, chance: 0.2 }
+];
 const TEASE_MIN_RARITY = "rare";
 
-const HESITATION_START = 0.7;
-const HESITATION_CHANCE = 0.25;
-const HESITATION_MAX_COUNT = 3;
-const HESITATION_MIN_MS = 300;
-const HESITATION_MAX_MS = 700;
+//Hesitation settings
+const HESITATION = {
+  from: 0.7,
+  chance: 0.25,
+  maxCount: 3,
+  minMs: 300,
+  maxMs: 700
+};
 
+//linear interpolation
 function lerp(start, end, amount) {
   return start + (end - start) * amount;
 }
 
-function tickDelay(progress) {
-  if (progress <= SLOWDOWN_START) return FAST_DELAY;
+// Time between flickers, slowing down as the spin progresses
+function baseDelay(progress) {
+  if (progress <= TIMING.slowdownStart) return TIMING.fastDelay;
 
-  const t = (progress - SLOWDOWN_START) / (1 - SLOWDOWN_START);
-  return lerp(FAST_DELAY, SLOW_DELAY, Math.pow(t, SLOW_CURVE));
+  const t = (progress - TIMING.slowdownStart) / (1 - TIMING.slowdownStart);
+  return lerp(TIMING.fastDelay, TIMING.slowDelay, t ** TIMING.slowCurve);
 }
 
+// Adds delay randomness: more early on, less near the end
 function jitter(delay, progress) {
-  const amount = progress < SLOWDOWN_START ? 0.3 : 0.1;
-  const factor = 1 - amount + Math.random() * amount * 2;
-  return delay * factor;
+  const amount = progress < TIMING.slowdownStart ? 0.3 : 0.1;
+  return delay * (1 + (Math.random() * 2 - 1) * amount);
 }
 
-// Show a value with a class named after its rarity key, such as "rarity-rare".
+function teaseChanceAt(progress) {
+  const stage = TEASE_STAGES.find(s => progress >= s.from);
+  return stage ? stage.chance : 0;
+}
+
+// Shows a value with a rarity class such as "value rarity-rare"
 function showEntry(element, text, rarity) {
   element.textContent = text;
   element.className = rarity && RARITIES[rarity]
@@ -64,7 +77,6 @@ function showEntry(element, text, rarity) {
     : "value";
 }
 
-// Convert a rolled result into the shape saved in storage.
 function toSavedResult(result) {
   const hasResult = Boolean(result?.rarity);
   return {
@@ -74,28 +86,19 @@ function toSavedResult(result) {
   };
 }
 
-// Pick a flicker, with more rare-or-better names as the reveal approaches.
-// Flickers are cosmetic: they never change the committed result.
+// Cosmetic flicker only. It never changes the saved result.
 function randomFlash(reel, teaseEntries, progress, fromIndex) {
   if (isStatReel(reel)) {
     return statFlash(reel, progress, fromIndex);
   }
 
-  let teaseChance = 0;
-  if (progress >= TEASE_LATE_START) {
-    teaseChance = TEASE_LATE_CHANCE;
-  } else if (progress >= TEASE_START) {
-    teaseChance = TEASE_CHANCE;
-  }
-
-  if (teaseChance > 0 && teaseEntries.length > 0 && Math.random() < teaseChance) {
+  const teaseChance = teaseChanceAt(progress);
+  if (teaseEntries.length > 0 && Math.random() < teaseChance) {
     const entry = pickRandom(teaseEntries);
     return { text: entry.name, rarity: entry.rarity };
   }
 
-  const rarity = rollRarity();
-  const entries = entriesForRarity(reel.category, rarity);
-
+  const entries = entriesForRarity(reel.category, rollRarity());
   if (entries.length === 0) {
     return { text: "Nothing", rarity: null };
   }
@@ -104,50 +107,35 @@ function randomFlash(reel, teaseEntries, progress, fromIndex) {
   return { text: entry.name, rarity: entry.rarity };
 }
 
-// Show the final result for a reel. The result was already saved when the spin started.
 function revealResult(reel, saved) {
-  showEntry(reel.valueEl, saved.name, saved.rarity);
+  setTimeout(() => {
+    showEntry(reel.valueEl, saved.name, saved.rarity);
+    reel.card.dataset.rarity = saved.rarity ?? "none";
+    reel.card.classList.add("landed");
+    finishSpinVisuals(reel);
+    setTimeout(() => reel.card.classList.remove("landed"), 600);
+  }, TIMING.landPauseMs);
+}
 
+function startSpinVisuals(reel) {
+  reel.button.disabled = true;
+  reel.card.classList.add("spinning");
+  spinsInProgress++;
+  renderTurn();
+}
+
+function finishSpinVisuals(reel) {
   spinsInProgress--;
   reel.card.classList.remove("spinning");
   renderTurn();
 }
 
-// Spin one reel and reveal its preselected result when the animation ends.
-function spinReel(reel) {
-  const savedResults = loadLastResults();
-
-  // Only one spin per category per turn, and none once the top rank is reached.
-  if (!canSpin(reel, savedResults)) return;
-
-  const statReel = isStatReel(reel);
-  const fromIndex = statReel ? currentStatIndex(reel, savedResults) : -1;
-
-  // Select the outcome before anything visible happens, then commit it immediately.
-  const saved = statReel
-    ? rollStatResult(reel, savedResults)
-    : toSavedResult(rollCategory(reel.category));
-
-  if (!saveLastResult(resultKey(reel.universeId, reel.category.id), saved)) {
-    window.alert("The spin could not be saved, so it was not started.");
-    return;
-  }
-
-  markSpun(reel);
-
-  reel.button.disabled = true;
-  reel.card.classList.add("spinning");
-  spinsInProgress++;
-  renderTurn();
-
-  const duration = lerp(SPIN_MIN_MS, SPIN_MAX_MS, Math.random());
-  const teaseEntries = statReel
-    ? []
-    : entriesAtOrAbove(reel.category, TEASE_MIN_RARITY);
+// Runs the flicker animation, then reveals the saved result
+function animate(reel, saved, { duration, teaseEntries, fromIndex }) {
   const start = performance.now();
-  let hesitationCount = 0;
+  let hesitations = 0;
 
-  function tick() {
+  const tick = () => {
     const elapsed = performance.now() - start;
     const progress = Math.min(elapsed / duration, 1);
 
@@ -159,22 +147,72 @@ function spinReel(reel) {
     const flash = randomFlash(reel, teaseEntries, progress, fromIndex);
     showEntry(reel.valueEl, flash.text, flash.rarity);
 
-    let delay = jitter(tickDelay(progress), progress);
+    let delay = jitter(baseDelay(progress), progress);
 
-    if (
-      progress >= HESITATION_START &&
-      hesitationCount < HESITATION_MAX_COUNT &&
-      Math.random() < HESITATION_CHANCE
-    ) {
-      hesitationCount++;
-      delay += lerp(HESITATION_MIN_MS, HESITATION_MAX_MS, Math.random());
+    const canHesitate =
+      progress >= HESITATION.from &&
+      hesitations < HESITATION.maxCount &&
+      Math.random() < HESITATION.chance;
+
+    if (canHesitate) {
+      hesitations++;
+      delay += lerp(HESITATION.minMs, HESITATION.maxMs, Math.random());
     }
 
-    setTimeout(tick, Math.max(Math.min(delay, duration - elapsed), 0));
-  }
+    // Never schedule past the end of the spin
+    const wait = Math.max(Math.min(delay, duration - elapsed), 0);
+    setTimeout(tick, wait);
+  };
 
   tick();
 }
+
+
+function spinReel(reel) {
+  const savedResults = loadLastResults();
+  if (!canSpin(reel, savedResults)) return;
+
+  const statReel = isStatReel(reel);
+  const fromIndex = statReel ? currentStatIndex(reel, savedResults) : -1;
+
+  // Decide the outcome before anything visible happens
+  const saved = statReel
+    ? rollStatResult(reel, savedResults)
+    : toSavedResult(rollCategory(reel.category));
+
+  const key = resultKey(reel.universeId, reel.category.id);
+  if (!saveLastResult(key, saved)) {
+    window.alert("The spin could not be saved, so it was not started.");
+    return;
+  }
+
+  markSpun(reel);
+  startSpinVisuals(reel);
+
+  animate(reel, saved, {
+    duration: lerp(TIMING.minMs, TIMING.maxMs, Math.random()),
+    teaseEntries: statReel ? [] : entriesAtOrAbove(reel.category, TEASE_MIN_RARITY),
+    fromIndex
+  });
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // Find the page elements.
 const reelsContainer = document.getElementById("reels");
