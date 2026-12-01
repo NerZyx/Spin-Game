@@ -54,6 +54,7 @@ function getOrigins(universeData) {
 
 async function fetchUniverse(universeId) {
   const url = `${UNIVERSE_PATH}${universeId}.json`;
+  console.log("Fetching universe:", url);
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`Could not load ${url}: HTTP ${response.status}`);
