@@ -1,7 +1,7 @@
 const TURN_KEY = "turn-state";
 const LAST_RESULTS_KEY = "last-results";
 const PLAYER_KEY = "player-profile";
-export const DATA_PATH = "js/data/";
+export const DATA_PATH = "./js/data/";
 
 //config.json import
 async function loadConfig() {
