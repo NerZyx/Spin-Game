@@ -1,4 +1,4 @@
-import { savePlayer, loadPlayer, UNIVERSE_PATH } from "./storage.js";
+import { savePlayer, loadPlayer, DATA_PATH } from "./storage.js";
 import {UNIVERSES} from "./storage.js";
 
 //html elements
@@ -53,7 +53,7 @@ function getOrigins(universeData) {
 }
 
 async function fetchUniverse(universeId) {
-  const url = `${UNIVERSE_PATH}${universeId}.json`;
+  const url = `${DATA_PATH}/universes/${universeId}.json`;
   console.log("Fetching universe:", url);
   const response = await fetch(url);
   if (!response.ok) {

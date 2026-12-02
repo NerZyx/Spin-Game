@@ -1,10 +1,11 @@
 const TURN_KEY = "turn-state";
 const LAST_RESULTS_KEY = "last-results";
 const PLAYER_KEY = "player-profile";
+export const DATA_PATH = "../js/data/";
 
 //config.json import
 async function loadConfig() {
-  const response = await fetch("./data/config.json");
+  const response = await fetch(`${DATA_PATH}config.json`);
   if (!response.ok) {
     throw new Error(`Could not load config.json: HTTP ${response.status}`);
   }
@@ -21,7 +22,6 @@ const config = await loadConfig();
 
 //export config.json data
 export const UNIVERSES = config.UNIVERSES;
-export const UNIVERSE_PATH = "../data/universes/";
 export const RARITIES = config.RARITIES;
 
 //localStorage helpers
